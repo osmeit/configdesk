@@ -1066,7 +1066,10 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
     }
 }
 
+#[allow(unreachable_code)]
 pub fn check_software_update() {
+    // ConfigDesk disables upstream rustdesk.com update checks and banner.
+    return;
     if is_custom_client() {
         return;
     }
@@ -1184,8 +1187,11 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 
 // No need to check `danger_accept_invalid_cert` for now.
 // Because the url is always `https://api.rustdesk.com/version/latest`.
+#[allow(unreachable_code)]
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    clear_software_update_url();
+    return Ok(());
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -2515,7 +2521,44 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+fn apply_configdesk_builtin_settings() {
+    const DEFAULT_RENDEZVOUS_SERVER: &str = "configit.pl";
+    const DEFAULT_RELAY_SERVER: &str = "configit.pl";
+    const DEFAULT_API_SERVER: &str = "https://configit.pl";
+    const DEFAULT_RS_PUB_KEY: &str = "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM=";
+
+    let rendezvous = option_env!("CONFIGDESK_RENDEZVOUS_SERVER")
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_RENDEZVOUS_SERVER);
+    let relay = option_env!("CONFIGDESK_RELAY_SERVER")
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_RELAY_SERVER);
+    let api = option_env!("CONFIGDESK_API_SERVER")
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_API_SERVER);
+    let key = option_env!("CONFIGDESK_RS_PUB_KEY")
+        .filter(|s| !s.is_empty())
+        .unwrap_or(DEFAULT_RS_PUB_KEY);
+
+    {
+        let mut overwrite = config::OVERWRITE_SETTINGS.write().unwrap();
+        overwrite.insert("custom-rendezvous-server".to_owned(), rendezvous.to_owned());
+        overwrite.insert("relay-server".to_owned(), relay.to_owned());
+        overwrite.insert("api-server".to_owned(), api.to_owned());
+        overwrite.insert("key".to_owned(), key.to_owned());
+    }
+    {
+        let mut overwrite_local = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
+        overwrite_local.insert(keys::OPTION_ENABLE_CHECK_UPDATE.to_owned(), "N".to_owned());
+    }
+    {
+        let mut hard = config::HARD_SETTINGS.write().unwrap();
+        hard.insert("conn-type".to_owned(), "incoming".to_owned());
+    }
+}
+
 pub fn load_custom_client() {
+    apply_configdesk_builtin_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -3654,5 +3697,41 @@ mod tests {
         // `decode_id_pk` is the same blob minus the fingerprint, so the field is invisible to
         // non-WebRTC handshakes.
         assert_eq!(decode_id_pk(&signed, &pk).unwrap(), (id, their_pk));
+    }
+
+    #[test]
+    fn test_configdesk_builtin_settings() {
+        struct SettingsGuard {
+            overwrite: HashMap<String, String>,
+            overwrite_local: HashMap<String, String>,
+            hard: HashMap<String, String>,
+        }
+        impl Drop for SettingsGuard {
+            fn drop(&mut self) {
+                *config::OVERWRITE_SETTINGS.write().unwrap() = self.overwrite.clone();
+                *config::OVERWRITE_LOCAL_SETTINGS.write().unwrap() = self.overwrite_local.clone();
+                *config::HARD_SETTINGS.write().unwrap() = self.hard.clone();
+            }
+        }
+        let _guard = SettingsGuard {
+            overwrite: config::OVERWRITE_SETTINGS.read().unwrap().clone(),
+            overwrite_local: config::OVERWRITE_LOCAL_SETTINGS.read().unwrap().clone(),
+            hard: config::HARD_SETTINGS.read().unwrap().clone(),
+        };
+
+        apply_configdesk_builtin_settings();
+
+        assert_eq!(Config::get_option("custom-rendezvous-server"), "configit.pl");
+        assert_eq!(Config::get_option("relay-server"), "configit.pl");
+        assert_eq!(Config::get_option("api-server"), "https://configit.pl");
+        assert_eq!(
+            Config::get_option("key"),
+            "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM="
+        );
+        assert!(config::is_incoming_only());
+        assert_eq!(
+            LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE),
+            "N"
+        );
     }
 }
