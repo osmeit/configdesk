@@ -2546,6 +2546,7 @@ fn apply_configdesk_builtin_settings() {
         overwrite.insert("relay-server".to_owned(), relay.to_owned());
         overwrite.insert("api-server".to_owned(), api.to_owned());
         overwrite.insert("key".to_owned(), key.to_owned());
+        overwrite.insert("approve-mode".to_owned(), "click".to_owned());
     }
     {
         let mut overwrite_local = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
@@ -3728,6 +3729,7 @@ mod tests {
             Config::get_option("key"),
             "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM="
         );
+        assert_eq!(Config::get_option("approve-mode"), "click");
         assert!(config::is_incoming_only());
         assert_eq!(
             LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE),

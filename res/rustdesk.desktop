@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=RustDesk
-GenericName=Remote Desktop
-Comment=Remote Desktop
+Name=ConfigDesk
+GenericName=Pomoc Zdalna
+Comment=Pomoc Zdalna - IT Config Cezary Rzymski
 Exec=rustdesk %u
 Icon=rustdesk
 Terminal=false

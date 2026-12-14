@@ -12,6 +12,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/widgets/configdesk_home_view.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -78,6 +79,40 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     final isIncomingOnly = bind.isIncomingOnly();
     final isOutgoingOnly = bind.isOutgoingOnly();
+    if (isIncomingOnly) {
+      return ChangeNotifierProvider.value(
+        value: gFFI.serverModel,
+        child: ConfigDeskHomeView(
+          contentKey: _childKey,
+          helpCards: FutureBuilder<Widget>(
+            future: Future.value(
+                Obx(() => buildHelpCards(stateGlobal.updateUrl.value))),
+            builder: (_, data) {
+              if (data.hasData) {
+                if (isInHomePage()) {
+                  Future.delayed(Duration(milliseconds: 300), () {
+                    _updateWindowSize();
+                  });
+                }
+                return data.data!;
+              } else {
+                return const Offstage();
+              }
+            },
+          ),
+          statusWidget: OnlineStatusWidget(
+            onSvcStatusChanged: () {
+              if (isInHomePage()) {
+                Future.delayed(Duration(milliseconds: 300), () {
+                  _updateWindowSize();
+                });
+              }
+            },
+          ),
+          onOpenSettings: DesktopTabPage.onAddSetting,
+        ),
+      );
+    }
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
       if (bind.isCustomClient())
