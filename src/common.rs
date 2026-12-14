@@ -2522,9 +2522,9 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 fn apply_configdesk_builtin_settings() {
-    const DEFAULT_RENDEZVOUS_SERVER: &str = "configit.pl";
-    const DEFAULT_RELAY_SERVER: &str = "configit.pl";
-    const DEFAULT_API_SERVER: &str = "https://configit.pl";
+    const DEFAULT_RENDEZVOUS_SERVER: &str = "desk.itcr.pl";
+    const DEFAULT_RELAY_SERVER: &str = "desk.itcr.pl";
+    const DEFAULT_API_SERVER: &str = "https://desk.itcr.pl";
     const DEFAULT_RS_PUB_KEY: &str = "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM=";
 
     let rendezvous = option_env!("CONFIGDESK_RENDEZVOUS_SERVER")
@@ -3721,9 +3721,9 @@ mod tests {
 
         apply_configdesk_builtin_settings();
 
-        assert_eq!(Config::get_option("custom-rendezvous-server"), "configit.pl");
-        assert_eq!(Config::get_option("relay-server"), "configit.pl");
-        assert_eq!(Config::get_option("api-server"), "https://configit.pl");
+        assert_eq!(Config::get_option("custom-rendezvous-server"), "desk.itcr.pl");
+        assert_eq!(Config::get_option("relay-server"), "desk.itcr.pl");
+        assert_eq!(Config::get_option("api-server"), "https://desk.itcr.pl");
         assert_eq!(
             Config::get_option("key"),
             "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM="
