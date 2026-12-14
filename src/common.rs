@@ -2549,6 +2549,10 @@ fn apply_configdesk_builtin_settings() {
         overwrite.insert("approve-mode".to_owned(), "click".to_owned());
     }
     {
+        let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+        defaults.insert(keys::OPTION_ENABLE_AUDIO.to_owned(), "N".to_owned());
+    }
+    {
         let mut overwrite_local = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
         overwrite_local.insert(keys::OPTION_ENABLE_CHECK_UPDATE.to_owned(), "N".to_owned());
     }
@@ -3703,18 +3707,21 @@ mod tests {
     #[test]
     fn test_configdesk_builtin_settings() {
         struct SettingsGuard {
+            defaults: HashMap<String, String>,
             overwrite: HashMap<String, String>,
             overwrite_local: HashMap<String, String>,
             hard: HashMap<String, String>,
         }
         impl Drop for SettingsGuard {
             fn drop(&mut self) {
+                *config::DEFAULT_SETTINGS.write().unwrap() = self.defaults.clone();
                 *config::OVERWRITE_SETTINGS.write().unwrap() = self.overwrite.clone();
                 *config::OVERWRITE_LOCAL_SETTINGS.write().unwrap() = self.overwrite_local.clone();
                 *config::HARD_SETTINGS.write().unwrap() = self.hard.clone();
             }
         }
         let _guard = SettingsGuard {
+            defaults: config::DEFAULT_SETTINGS.read().unwrap().clone(),
             overwrite: config::OVERWRITE_SETTINGS.read().unwrap().clone(),
             overwrite_local: config::OVERWRITE_LOCAL_SETTINGS.read().unwrap().clone(),
             hard: config::HARD_SETTINGS.read().unwrap().clone(),
@@ -3730,6 +3737,7 @@ mod tests {
             "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM="
         );
         assert_eq!(Config::get_option("approve-mode"), "click");
+        assert_eq!(Config::get_option(keys::OPTION_ENABLE_AUDIO), "N");
         assert!(config::is_incoming_only());
         assert_eq!(
             LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE),

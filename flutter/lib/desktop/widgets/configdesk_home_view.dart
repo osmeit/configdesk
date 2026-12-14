@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
@@ -139,59 +137,11 @@ class ConfigDeskHomeView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 158,
-          height: 74,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _darkText, width: 3.5),
-            color: Colors.white,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12.5),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: ColoredBox(
-                    color: Colors.white,
-                    child: Center(
-                      child: Text(
-                        'IT',
-                        style: TextStyle(
-                          fontSize: 44,
-                          fontWeight: FontWeight.w900,
-                          color: _darkText,
-                          height: 1.0,
-                          letterSpacing: -1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ColoredBox(
-                    color: const Color(0xFFFF7A00),
-                    child: Center(
-                      child: CustomPaint(
-                        size: const Size(44, 44),
-                        painter: _PowerSymbolPainter(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 7),
-        const Text(
-          'IT CONFIG',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 6.0,
-            color: Color(0xFF1F1F1F),
-          ),
+        Image.asset(
+          'assets/configdesk_logo.png',
+          height: 98,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
         ),
         const SizedBox(height: 6),
         Row(
@@ -229,9 +179,12 @@ class ConfigDeskHomeView extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        CustomPaint(
-          size: const Size(74, 52),
-          painter: _LaptopSupportPainter(),
+        Image.asset(
+          'assets/configdesk_laptop.png',
+          width: 76,
+          height: 54,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
         ),
         const SizedBox(width: 10),
         Container(
@@ -276,9 +229,12 @@ class ConfigDeskHomeView extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        CustomPaint(
-          size: const Size(44, 52),
-          painter: _ShieldLockPainter(),
+        Image.asset(
+          'assets/configdesk_shield.png',
+          width: 46,
+          height: 54,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
         ),
       ],
     );
@@ -568,200 +524,6 @@ class _ConfigDeskBackgroundPainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.88, h * 0.94, w, h * 0.89)
       ..close();
     canvas.drawPath(bottomRibbonInner, Paint()..color = const Color(0xFFFF7A00));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _PowerSymbolPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2 + 1.5);
-    final radius = size.width * 0.34;
-    final strokePaint = Paint()
-      ..color = const Color(0xFF111111)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.5
-      ..strokeCap = StrokeCap.round;
-
-    // Arc from -50 deg to +230 deg (leaving gap at the top)
-    const startAngle = -math.pi / 2 + 0.55;
-    const sweepAngle = math.pi * 2 - 1.1;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      sweepAngle,
-      false,
-      strokePaint,
-    );
-
-    // Top vertical stem
-    canvas.drawLine(
-      Offset(center.dx, center.dy - radius - 2.5),
-      Offset(center.dx, center.dy - 1.0),
-      strokePaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _LaptopSupportPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final darkPaint = Paint()..color = const Color(0xFF141414);
-    final orangePaint = Paint()..color = const Color(0xFFF37000);
-    final whiteStroke = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeJoin = StrokeJoin.round;
-
-    // Laptop screen outer frame
-    final frameRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.10, h * 0.06, w * 0.80, h * 0.72),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(frameRect, darkPaint);
-
-    // Orange inner display
-    final screenRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.15, h * 0.13, w * 0.70, h * 0.58),
-      const Radius.circular(2),
-    );
-    canvas.drawRRect(screenRect, orangePaint);
-
-    // Two mini monitors inside screen
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.22, h * 0.24, w * 0.22, h * 0.20),
-      whiteStroke,
-    );
-    canvas.drawLine(
-      Offset(w * 0.33, h * 0.44),
-      Offset(w * 0.33, h * 0.50),
-      whiteStroke,
-    );
-    canvas.drawLine(
-      Offset(w * 0.27, h * 0.50),
-      Offset(w * 0.39, h * 0.50),
-      whiteStroke,
-    );
-
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.56, h * 0.36, w * 0.22, h * 0.20),
-      whiteStroke,
-    );
-    canvas.drawLine(
-      Offset(w * 0.67, h * 0.56),
-      Offset(w * 0.67, h * 0.62),
-      whiteStroke,
-    );
-    canvas.drawLine(
-      Offset(w * 0.61, h * 0.62),
-      Offset(w * 0.73, h * 0.62),
-      whiteStroke,
-    );
-
-    // Bidirectional arrows between monitors
-    canvas.drawLine(
-      Offset(w * 0.47, h * 0.30),
-      Offset(w * 0.59, h * 0.30),
-      whiteStroke,
-    );
-    canvas.drawLine(
-      Offset(w * 0.41, h * 0.54),
-      Offset(w * 0.53, h * 0.54),
-      whiteStroke,
-    );
-
-    // Laptop base
-    final basePath = Path()
-      ..moveTo(w * 0.02, h * 0.80)
-      ..lineTo(w * 0.98, h * 0.80)
-      ..lineTo(w * 0.93, h * 0.92)
-      ..lineTo(w * 0.07, h * 0.92)
-      ..close();
-    canvas.drawPath(basePath, darkPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _ShieldLockPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final shieldPath = Path()
-      ..moveTo(w * 0.5, h * 0.04)
-      ..lineTo(w * 0.94, h * 0.18)
-      ..quadraticBezierTo(w * 0.92, h * 0.72, w * 0.5, h * 0.96)
-      ..quadraticBezierTo(w * 0.08, h * 0.72, w * 0.06, h * 0.18)
-      ..close();
-
-    canvas.drawPath(
-      shieldPath,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF9800), Color(0xFFE65C00)],
-        ).createShader(Offset.zero & size),
-    );
-
-    final innerShield = Path()
-      ..moveTo(w * 0.5, h * 0.13)
-      ..lineTo(w * 0.84, h * 0.24)
-      ..quadraticBezierTo(w * 0.82, h * 0.67, w * 0.5, h * 0.87)
-      ..quadraticBezierTo(w * 0.18, h * 0.67, w * 0.16, h * 0.24)
-      ..close();
-    canvas.drawPath(
-      innerShield,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
-    );
-
-    // Padlock body
-    final whiteFill = Paint()..color = Colors.white;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.32, h * 0.45, w * 0.36, h * 0.27),
-        const Radius.circular(3.5),
-      ),
-      whiteFill,
-    );
-
-    // Padlock shackle
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.37, h * 0.30, w * 0.26, h * 0.26),
-      math.pi,
-      math.pi,
-      false,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.2,
-    );
-
-    // Keyhole
-    canvas.drawCircle(
-      Offset(w * 0.50, h * 0.56),
-      2.6,
-      Paint()..color = const Color(0xFFE65C00),
-    );
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset(w * 0.50, h * 0.62), width: 2.2, height: 6.5),
-      Paint()..color = const Color(0xFFE65C00),
-    );
   }
 
   @override
