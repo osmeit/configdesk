@@ -15,6 +15,7 @@ const state = {
   autoRefresh: true,
   refreshTimer: null,
   editingAliasPeer: null,
+  editingAbItem: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -378,7 +379,8 @@ async function launchConnection(peerId, mode) {
   }
 }
 
-function openAbModal({ rowId = "", id = "", alias = "", hostname = "", username = "", platform = "Windows", tags = [] } = {}) {
+function openAbModal({ rowId = "", id = "", alias = "", hostname = "", username = "", platform = "Windows", tags = [], item = null } = {}) {
+  state.editingAbItem = item || null;
   el("ab-modal-title").textContent = rowId
     ? "Edytuj wpis w książce adresowej"
     : "Dodaj do książki adresowej";
@@ -398,6 +400,7 @@ function openAbModal({ rowId = "", id = "", alias = "", hostname = "", username 
 }
 
 function closeAbModal() {
+  state.editingAbItem = null;
   el("ab-modal").classList.add("hidden");
 }
 
@@ -598,6 +601,7 @@ document.addEventListener("DOMContentLoaded", () => {
           username: item.username,
           platform: item.platform,
           tags: item.tags,
+          item,
         });
       }
       return;
@@ -635,6 +639,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .value.split(",")
       .map((s) => s.trim())
       .filter(Boolean);
+    const base = state.editingAbItem;
     const form = {
       row_id: rowIdRaw ? Number(rowIdRaw) : null,
       id: el("ab-id").value.trim(),
@@ -643,7 +648,16 @@ document.addEventListener("DOMContentLoaded", () => {
       username: el("ab-username").value.trim(),
       platform: el("ab-platform").value,
       tags,
-      collection_id: 0,
+      collection_id: base?.collection_id || 0,
+      user_id: base?.user_id || 0,
+      password: base?.password || "",
+      hash: base?.hash || "",
+      forceAlwaysRelay: Boolean(base?.forceAlwaysRelay),
+      rdpPort: base?.rdpPort || "",
+      rdpUsername: base?.rdpUsername || "",
+      online: Boolean(base?.online),
+      loginName: base?.loginName || "",
+      sameServer: Boolean(base?.sameServer),
     };
     try {
       await invoke(rowIdRaw ? "update_ab_entry" : "create_ab_entry", {

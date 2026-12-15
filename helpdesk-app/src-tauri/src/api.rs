@@ -51,7 +51,7 @@ pub struct CurrentUser {
     pub nickname: String,
     #[serde(default)]
     pub email: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub route_names: Vec<String>,
     #[serde(default)]
     pub is_admin: bool,
@@ -117,21 +117,33 @@ pub struct AddressBookItem {
     #[serde(default)]
     pub username: String,
     #[serde(default)]
+    pub password: String,
+    #[serde(default)]
     pub hostname: String,
     #[serde(default)]
     pub alias: String,
     #[serde(default)]
     pub platform: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub tags: Vec<String>,
     #[serde(default)]
+    pub hash: String,
+    #[serde(default)]
     pub user_id: i64,
+    #[serde(default, rename = "forceAlwaysRelay")]
+    pub force_always_relay: bool,
+    #[serde(default, rename = "rdpPort")]
+    pub rdp_port: String,
+    #[serde(default, rename = "rdpUsername")]
+    pub rdp_username: String,
     #[serde(default)]
     pub online: bool,
     #[serde(default)]
     pub collection_id: i64,
     #[serde(default, rename = "loginName")]
     pub login_name: String,
+    #[serde(default, rename = "sameServer")]
+    pub same_server: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -165,10 +177,28 @@ pub struct AddressBookForm {
     pub username: String,
     #[serde(default)]
     pub platform: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub tags: Vec<String>,
     #[serde(default)]
     pub collection_id: i64,
+    #[serde(default)]
+    pub user_id: i64,
+    #[serde(default)]
+    pub password: String,
+    #[serde(default)]
+    pub hash: String,
+    #[serde(default, rename = "forceAlwaysRelay")]
+    pub force_always_relay: bool,
+    #[serde(default, rename = "rdpPort")]
+    pub rdp_port: String,
+    #[serde(default, rename = "rdpUsername")]
+    pub rdp_username: String,
+    #[serde(default)]
+    pub online: bool,
+    #[serde(default, rename = "loginName")]
+    pub login_name: String,
+    #[serde(default, rename = "sameServer")]
+    pub same_server: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -474,6 +504,14 @@ pub async fn fetch_dashboard(server_url: &str, token: &str) -> Result<DashboardP
     })
 }
 
+fn create_address_book_path(is_admin: bool, user_id: i64) -> &'static str {
+    if is_admin && user_id > 0 {
+        "/api/admin/address_book/create"
+    } else {
+        "/api/admin/my/address_book/create"
+    }
+}
+
 pub async fn create_address_book(
     server_url: &str,
     token: &str,
@@ -482,11 +520,7 @@ pub async fn create_address_book(
 ) -> Result<(), String> {
     let base = normalize_server_url(server_url)?;
     let client = build_client()?;
-    let path = if is_admin {
-        "/api/admin/address_book/create"
-    } else {
-        "/api/admin/my/address_book/create"
-    };
+    let path = create_address_book_path(is_admin, form.user_id);
     post_json(
         &client,
         &format!("{base}{path}"),
@@ -499,6 +533,7 @@ pub async fn create_address_book(
             "platform": form.platform.trim(),
             "tags": form.tags,
             "collection_id": form.collection_id,
+            "user_id": form.user_id,
         }),
     )
     .await
@@ -533,6 +568,15 @@ pub async fn update_address_book(
             "platform": form.platform.trim(),
             "tags": form.tags,
             "collection_id": form.collection_id,
+            "user_id": form.user_id,
+            "password": form.password,
+            "hash": form.hash,
+            "forceAlwaysRelay": form.force_always_relay,
+            "rdpPort": form.rdp_port,
+            "rdpUsername": form.rdp_username,
+            "online": form.online,
+            "loginName": form.login_name,
+            "sameServer": form.same_server,
         }),
     )
     .await
@@ -643,5 +687,25 @@ mod tests {
         let paged = paged_env.data.unwrap();
         assert!(paged.list.is_empty());
         assert_eq!(paged.total, 0);
+    }
+
+    #[test]
+    fn test_create_address_book_path() {
+        assert_eq!(
+            create_address_book_path(true, 0),
+            "/api/admin/my/address_book/create"
+        );
+        assert_eq!(
+            create_address_book_path(false, 0),
+            "/api/admin/my/address_book/create"
+        );
+        assert_eq!(
+            create_address_book_path(true, 5),
+            "/api/admin/address_book/create"
+        );
+        assert_eq!(
+            create_address_book_path(false, 5),
+            "/api/admin/my/address_book/create"
+        );
     }
 }
