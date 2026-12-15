@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "IT Config Cezary Rzymski" "\0"
             VALUE "FileDescription", "ConfigDesk - Pomoc Zdalna" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
+            VALUE "InternalName", "ConfigDesk" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 IT Config Cezary Rzymski / RustDesk (AGPL-3.0)" "\0"
-            VALUE "OriginalFilename", "rustdesk.exe" "\0"
+            VALUE "OriginalFilename", "ConfigDesk.exe" "\0"
             VALUE "ProductName", "ConfigDesk" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

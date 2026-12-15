@@ -316,7 +316,7 @@ class ConfigDeskHomeView extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         onTap: () => _copyToClipboard(phone),
         child: Ink(
-          height: 44,
+          height: 46,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: const LinearGradient(
@@ -336,27 +336,33 @@ class ConfigDeskHomeView extends StatelessWidget {
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 const SizedBox(
-                  width: 30,
-                  child: Icon(Icons.phone, color: Colors.white, size: 24),
+                  width: 32,
+                  child: Icon(Icons.phone, color: Colors.white, size: 25),
                 ),
                 Container(
                   width: 1.5,
-                  height: 26,
-                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  height: 28,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
                   color: Colors.white.withOpacity(0.85),
                 ),
                 Expanded(
-                  child: Text(
-                    phone,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      letterSpacing: 1.0,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        phone,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 27,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -380,27 +386,34 @@ class ConfigDeskHomeView extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
               SizedBox(
-                width: 30,
-                child: Icon(icon, color: _accentOrange, size: 22),
+                width: 32,
+                child: Icon(icon, color: _accentOrange, size: 23),
               ),
               Container(
                 width: 1.5,
-                height: 20,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
+                height: 22,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
                 color: _accentOrange,
               ),
               Expanded(
-                child: Text(
-                  text,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: _darkText,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: _darkText,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -412,32 +425,36 @@ class ConfigDeskHomeView extends StatelessWidget {
   }
 
   Widget _buildConsentFooter() {
-    return Row(
+    return const Row(
       children: [
-        SizedBox(
-          width: 32,
-          child: Container(height: 1.5, color: _accentOrange),
-        ),
-        const SizedBox(width: 8),
-        const Icon(Icons.lock_rounded, size: 18, color: _darkText),
-        const SizedBox(width: 8),
-        const Expanded(
-          child: Text(
-            'Połączenie zdalne realizowane\nwyłącznie za Twoją zgodą.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontStyle: FontStyle.italic,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF222222),
-              height: 1.25,
-            ),
+        Expanded(
+          child: Divider(
+            color: _accentOrange,
+            thickness: 1.5,
+            height: 1.5,
           ),
         ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 32,
-          child: Container(height: 1.5, color: _accentOrange),
+        SizedBox(width: 10),
+        Icon(Icons.lock_rounded, size: 18, color: _darkText),
+        SizedBox(width: 6),
+        Text(
+          'Połączenie zdalne realizowane\nwyłącznie za Twoją zgodą.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF222222),
+            height: 1.25,
+          ),
+        ),
+        SizedBox(width: 10),
+        Expanded(
+          child: Divider(
+            color: _accentOrange,
+            thickness: 1.5,
+            height: 1.5,
+          ),
         ),
       ],
     );

@@ -249,16 +249,16 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  static const Color accent = Color(0xFFF37000);
+  static const Color accent50 = Color(0x77F37000);
+  static const Color accent80 = Color(0xAAF37000);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
-  static const Color idColor = Color(0xFF00B6F0);
+  static const Color idColor = Color(0xFFD85A00);
   static const Color darkGray = Color.fromARGB(255, 148, 148, 148);
   static const Color cmIdColor = Color(0xFF21790B);
   static const Color dark = Colors.black87;
-  static const Color button = Color(0xFF2C8CFF);
+  static const Color button = Color(0xFFE65C00);
   static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
@@ -272,18 +272,26 @@ class MyTheme {
 
   static SwitchThemeData switchTheme() {
     return SwitchThemeData(
-        splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius);
+        splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius,
+        thumbColor: MaterialStateProperty.resolveWith<Color?>((states) =>
+            states.contains(MaterialState.selected) ? accent : null),
+        trackColor: MaterialStateProperty.resolveWith<Color?>((states) =>
+            states.contains(MaterialState.selected) ? accent50 : null));
   }
 
   static RadioThemeData radioTheme() {
     return RadioThemeData(
-        splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius);
+        splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius,
+        fillColor: MaterialStateProperty.resolveWith<Color?>((states) =>
+            states.contains(MaterialState.selected) ? accent : null));
   }
 
   // Checkbox
-  static const CheckboxThemeData checkboxTheme = CheckboxThemeData(
+  static final CheckboxThemeData checkboxTheme = CheckboxThemeData(
     splashRadius: 0,
-    shape: RoundedRectangleBorder(
+    fillColor: MaterialStateProperty.resolveWith<Color?>((states) =>
+        states.contains(MaterialState.selected) ? accent : null),
+    shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.all(
         Radius.circular(5),
       ),
@@ -448,11 +456,17 @@ class MyTheme {
     radioTheme: radioTheme(),
     checkboxTheme: checkboxTheme,
     listTileTheme: listTileTheme,
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: accent),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: accent,
+      selectionColor: accent50,
+      selectionHandleColor: accent,
+    ),
     menuBarTheme: MenuBarThemeData(
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+        primary: accent, secondary: accent, background: grayBg),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -556,11 +570,17 @@ class MyTheme {
     radioTheme: radioTheme(),
     checkboxTheme: checkboxTheme,
     listTileTheme: listTileTheme,
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: accent),
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: accent,
+      selectionColor: accent50,
+      selectionHandleColor: accent,
+    ),
     menuBarTheme: MenuBarThemeData(
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: accent,
       secondary: accent,
       background: Color(0xFF24252B),
     ),
@@ -1150,7 +1170,7 @@ Widget createDialogContent(String text) {
     spans.add(TextSpan(
       text: match.group(0) ?? '',
       style: const TextStyle(
-        color: Colors.blue,
+        color: MyTheme.accent,
         decoration: TextDecoration.underline,
       ),
       recognizer: TapGestureRecognizer()
@@ -1321,7 +1341,7 @@ Color? _msgboxColor(String type) {
   if (type.contains("error") || type == "re-input-password") {
     return Color(0xFFE04F5F);
   }
-  return Color(0xFF2C8CFF);
+  return MyTheme.accent;
 }
 
 Widget msgboxIcon(String type) {
@@ -1812,9 +1832,9 @@ Future<void> saveWindowPosition(WindowType type,
       // `await windowManager.isMaximized()` will always return true
       // if is not resizable. The reason is unknown.
       //
-      // `setResizable(!bind.isIncomingOnly());` in main.dart
+      // `setResizable(!useCompactHomeLayout());` in main.dart
       isMaximized =
-          bind.isIncomingOnly() ? false : await windowManager.isMaximized();
+          useCompactHomeLayout() ? false : await windowManager.isMaximized();
       if (isFullscreen || isMaximized) {
         setPreFrame();
       } else {
@@ -2122,11 +2142,11 @@ Future<bool> restoreWindowPosition(WindowType type,
       }
       if (lpos.isMaximized == true) {
         await restorePos();
-        if (!(bind.isIncomingOnly() || bind.isOutgoingOnly())) {
+        if (!(useCompactHomeLayout() || bind.isOutgoingOnly())) {
           await windowManager.maximize();
         }
       } else {
-        final storeSize = !bind.isIncomingOnly() || bind.isOutgoingOnly();
+        final storeSize = !useCompactHomeLayout() || bind.isOutgoingOnly();
         if (isWindows) {
           if (storeSize) {
             // We need to set the window size first to avoid the incorrect size in some special cases.
@@ -3895,6 +3915,12 @@ Widget loadIcon(double size) {
             height: size,
           ));
 }
+
+/// ConfigDesk keeps the compact single-pane Home UI even though outgoing
+/// connections are enabled in the backend (Helpdesk builds can override
+/// via `--dart-define=CONFIGDESK_HELPDESK=true`).
+bool useCompactHomeLayout() =>
+    bind.isIncomingOnly() || !const bool.fromEnvironment('CONFIGDESK_HELPDESK');
 
 var imcomingOnlyHomeSize = Size(380, 600);
 Size getIncomingOnlyHomeSize() {

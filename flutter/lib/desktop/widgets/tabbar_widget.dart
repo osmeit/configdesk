@@ -169,7 +169,7 @@ class DesktopTabController {
         }));
       }
     });
-    if ((isDesktop && (bind.isIncomingOnly() || bind.isOutgoingOnly())) ||
+    if ((isDesktop && (useCompactHomeLayout() || bind.isOutgoingOnly())) ||
         callOnSelected) {
       if (state.value.tabs.length > index) {
         final key = state.value.tabs[index].key;
@@ -606,7 +606,7 @@ class _DesktopTabState extends State<DesktopTab>
   }
 
   Widget _buildBar() {
-    final isIncomingHomePage = bind.isIncomingOnly() && isInHomePage();
+    final isIncomingHomePage = useCompactHomeLayout() && isInHomePage();
     return Row(
       children: [
         Expanded(
@@ -655,8 +655,11 @@ class _DesktopTabState extends State<DesktopTab>
                             offstage: !showTitle,
                             child: const Text(
                               "ConfigDesk",
-                              style: TextStyle(fontSize: 13),
-                            ).marginOnly(left: 2))
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ).marginOnly(left: 6))
                       ]).marginOnly(
                         left: 5,
                         right: 10,
@@ -803,7 +806,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                       icon: stateGlobal.isMaximized.isTrue
                           ? IconFont.restore
                           : IconFont.max,
-                      onTap: bind.isIncomingOnly() && isInHomePage()
+                      onTap: useCompactHomeLayout() && isInHomePage()
                           ? null
                           : _toggleMaximize,
                       isClose: false,

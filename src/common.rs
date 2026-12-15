@@ -2527,6 +2527,8 @@ fn apply_configdesk_builtin_settings() {
     const DEFAULT_API_SERVER: &str = "https://desk.itcr.pl";
     const DEFAULT_RS_PUB_KEY: &str = "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM=";
 
+    *config::APP_NAME.write().unwrap() = "ConfigDesk".to_owned();
+
     let rendezvous = option_env!("CONFIGDESK_RENDEZVOUS_SERVER")
         .filter(|s| !s.is_empty())
         .unwrap_or(DEFAULT_RENDEZVOUS_SERVER);
@@ -2546,19 +2548,24 @@ fn apply_configdesk_builtin_settings() {
         overwrite.insert("relay-server".to_owned(), relay.to_owned());
         overwrite.insert("api-server".to_owned(), api.to_owned());
         overwrite.insert("key".to_owned(), key.to_owned());
-        overwrite.insert("approve-mode".to_owned(), "click".to_owned());
+        overwrite.insert("approve-mode".to_owned(), "both".to_owned());
+        overwrite.insert(
+            "verification-method".to_owned(),
+            "use-permanent-password".to_owned(),
+        );
     }
     {
         let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
         defaults.insert(keys::OPTION_ENABLE_AUDIO.to_owned(), "N".to_owned());
+        defaults.insert("access-mode".to_owned(), "full".to_owned());
+        defaults.insert(
+            keys::OPTION_ALLOW_REMOTE_CONFIG_MODIFICATION.to_owned(),
+            "Y".to_owned(),
+        );
     }
     {
         let mut overwrite_local = config::OVERWRITE_LOCAL_SETTINGS.write().unwrap();
         overwrite_local.insert(keys::OPTION_ENABLE_CHECK_UPDATE.to_owned(), "N".to_owned());
-    }
-    {
-        let mut hard = config::HARD_SETTINGS.write().unwrap();
-        hard.insert("conn-type".to_owned(), "incoming".to_owned());
     }
 }
 
@@ -3707,6 +3714,7 @@ mod tests {
     #[test]
     fn test_configdesk_builtin_settings() {
         struct SettingsGuard {
+            app_name: String,
             defaults: HashMap<String, String>,
             overwrite: HashMap<String, String>,
             overwrite_local: HashMap<String, String>,
@@ -3714,6 +3722,7 @@ mod tests {
         }
         impl Drop for SettingsGuard {
             fn drop(&mut self) {
+                *config::APP_NAME.write().unwrap() = self.app_name.clone();
                 *config::DEFAULT_SETTINGS.write().unwrap() = self.defaults.clone();
                 *config::OVERWRITE_SETTINGS.write().unwrap() = self.overwrite.clone();
                 *config::OVERWRITE_LOCAL_SETTINGS.write().unwrap() = self.overwrite_local.clone();
@@ -3721,6 +3730,7 @@ mod tests {
             }
         }
         let _guard = SettingsGuard {
+            app_name: config::APP_NAME.read().unwrap().clone(),
             defaults: config::DEFAULT_SETTINGS.read().unwrap().clone(),
             overwrite: config::OVERWRITE_SETTINGS.read().unwrap().clone(),
             overwrite_local: config::OVERWRITE_LOCAL_SETTINGS.read().unwrap().clone(),
@@ -3729,6 +3739,8 @@ mod tests {
 
         apply_configdesk_builtin_settings();
 
+        assert_eq!(get_app_name(), "ConfigDesk");
+        assert!(is_custom_client());
         assert_eq!(Config::get_option("custom-rendezvous-server"), "desk.itcr.pl");
         assert_eq!(Config::get_option("relay-server"), "desk.itcr.pl");
         assert_eq!(Config::get_option("api-server"), "https://desk.itcr.pl");
@@ -3736,9 +3748,18 @@ mod tests {
             Config::get_option("key"),
             "Mw1W7gkokpqyruNjrF1ekgiFXGvWHynIb6+6K8ZwWZM="
         );
-        assert_eq!(Config::get_option("approve-mode"), "click");
+        assert_eq!(Config::get_option("approve-mode"), "both");
+        assert_eq!(
+            Config::get_option("verification-method"),
+            "use-permanent-password"
+        );
+        assert_eq!(Config::get_option("access-mode"), "full");
+        assert_eq!(
+            Config::get_option(keys::OPTION_ALLOW_REMOTE_CONFIG_MODIFICATION),
+            "Y"
+        );
         assert_eq!(Config::get_option(keys::OPTION_ENABLE_AUDIO), "N");
-        assert!(config::is_incoming_only());
+        assert!(!config::is_incoming_only());
         assert_eq!(
             LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE),
             "N"

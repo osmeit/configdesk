@@ -273,9 +273,10 @@ jobs:
         shell: bash
         run: |
           sed -i '/dpiAware/d' res/manifest.xml
+          mv ./rustdesk/rustdesk.exe ./rustdesk/ConfigDesk.exe
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/ConfigDesk.exe
           popd
           mkdir -p ./dist
           mv ./target/release/rustdesk-portable-packer.exe ./dist/configdesk-${{ env.VERSION }}-x86_64.exe
@@ -390,7 +391,7 @@ jobs:
         run: |
           python3 ./build.py --flutter --hwcodec --unix-file-copy-paste
           mkdir -p ./dist
-          mv rustdesk-*.deb ./dist/configdesk-${{ env.VERSION }}-x86_64.deb
+          mv configdesk-*.deb ./dist/configdesk-${{ env.VERSION }}-x86_64.deb
 
       - name: Upload Linux deb artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

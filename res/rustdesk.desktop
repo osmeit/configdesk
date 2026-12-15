@@ -2,18 +2,18 @@
 Name=ConfigDesk
 GenericName=Pomoc Zdalna
 Comment=Pomoc Zdalna - IT Config Cezary Rzymski
-Exec=rustdesk %u
-Icon=rustdesk
+Exec=configdesk %u
+Icon=configdesk
 Terminal=false
 Type=Application
 StartupNotify=true
 Categories=Network;RemoteAccess;GTK;
 Keywords=internet;linux;dart;rust;remote-control;p2p;teamviewer;rust-lang;rdp;remote-desktop;vnc;
 Actions=new-window;
-StartupWMClass=rustdesk
+StartupWMClass=configdesk
 
 X-Desktop-File-Install-Version=0.23
 
 [Desktop Action new-window]
 Name=Open a New Window
-Exec=rustdesk %u
+Exec=configdesk %u
