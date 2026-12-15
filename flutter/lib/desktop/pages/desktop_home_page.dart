@@ -12,7 +12,6 @@ import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/configdesk_home_view.dart';
-import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -52,6 +51,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   final RxBool _editHover = false.obs;
   final RxBool _block = false.obs;
+  final RxString _configdeskLatestVersion = ''.obs;
 
   final GlobalKey _childKey = GlobalKey();
 
@@ -473,31 +473,15 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         await start_service(true);
       });
     }
-    if (!bind.isCustomClient() &&
-        updateUrl.isNotEmpty &&
-        !isCardClosed &&
-        bind.mainUriPrefixSync().contains('rustdesk')) {
-      final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
-      String btnText = isToUpdate ? 'Update' : 'Download';
-      GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://rustdesk.com/download');
-        await launchUrl(url);
-      };
-      if (isToUpdate) {
-        onPressed = () {
-          handleUpdate(updateUrl);
-        };
-      }
+    if (_configdeskLatestVersion.value.isNotEmpty && !isCardClosed) {
       return buildInstallCard(
-          "Status",
-          "${translate("new-version-of-{${bind.mainGetAppNameSync()}}-tip")} (${bind.mainGetNewVersion()}).",
-          btnText,
-          onPressed,
-          closeButton: true,
-          help: isToUpdate ? 'Changelog' : null,
-          link: isToUpdate
-              ? 'https://github.com/rustdesk/rustdesk/releases/tag/${bind.mainGetNewVersion()}'
-              : null);
+          "Aktualizacja",
+          "Dostępna nowa wersja ConfigDesk (${_configdeskLatestVersion.value}).",
+          "Aktualizuj", () async {
+        DesktopSettingPage.switch2page(SettingsTabKey.update);
+        await bind.mainSetCommon(key: 'configdesk-apply-update', value: '');
+      },
+          closeButton: true);
     }
     if (systemError.isNotEmpty) {
       return buildInstallCard("", systemError, "", () {});
@@ -740,6 +724,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (systemError != error) {
         systemError = error;
         setState(() {});
+      }
+      final newVer = bind.mainGetNewVersion();
+      if (newVer != _configdeskLatestVersion.value) {
+        _configdeskLatestVersion.value = newVer;
       }
       final v = await mainGetBoolOption(kOptionStopService);
       if (v != svcStopped.value) {

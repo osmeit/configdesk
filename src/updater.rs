@@ -118,7 +118,7 @@ pub fn stop_auto_update() {
 #[inline]
 /// Returns true when there are no active incoming or outgoing connections.
 /// Used to avoid updating while a remote session is in progress.
-pub fn has_no_active_conns() -> bool {
+pub(crate) fn has_no_active_conns() -> bool {
     let conns = crate::Connection::alive_conns();
     conns.is_empty() && has_no_controlling_conns()
 }
@@ -186,7 +186,9 @@ fn start_auto_update_check_(rx_msg: Receiver<UpdateMsg>) {
     }
 }
 
+#[allow(unreachable_code, unused_variables)]
 fn check_update(manually: bool) -> ResultType<()> {
+    return crate::configdesk_updater::check_and_auto_update_if_enabled(manually);
     // On macOS, auto-update is handled by check_update_as_root() in the service process.
     // The shared check_update() path is only used for manual update checks from the GUI.
     #[cfg(target_os = "macos")]

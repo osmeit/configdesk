@@ -2442,7 +2442,7 @@ pub fn main_goto_install() -> SyncReturn<bool> {
 }
 
 pub fn main_get_new_version() -> SyncReturn<String> {
-    SyncReturn(get_new_version())
+    SyncReturn(crate::configdesk_updater::latest_available_version())
 }
 
 pub fn main_update_me() -> SyncReturn<bool> {
@@ -2802,6 +2802,8 @@ pub fn main_get_common(key: String) -> String {
         return ui_interface::is_permanent_password_set().to_string();
     } else if key == "local-permanent-password-set" {
         return ui_interface::is_local_permanent_password_set().to_string();
+    } else if key == "configdesk-update-status" {
+        return crate::configdesk_updater::status_json();
     } else {
         if key.starts_with("download-data-") {
             let id = key.replace("download-data-", "");
@@ -2870,6 +2872,14 @@ fn verified_update_artifact_for_release_page_url(
 }
 
 pub fn main_set_common(_key: String, _value: String) {
+    if _key == "configdesk-check-update" {
+        crate::configdesk_updater::spawn_check_now();
+        return;
+    }
+    if _key == "configdesk-apply-update" {
+        crate::configdesk_updater::spawn_apply_update_manual();
+        return;
+    }
     #[cfg(target_os = "windows")]
     if _key == "install-printer" && crate::platform::is_win_10_or_greater() {
         std::thread::spawn(move || {

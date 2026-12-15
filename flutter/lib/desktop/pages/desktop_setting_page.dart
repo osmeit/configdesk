@@ -52,6 +52,7 @@ class _TabInfo {
 enum SettingsTabKey {
   general,
   safety,
+  update,
   network,
   display,
   account,
@@ -67,6 +68,7 @@ class DesktopSettingPage extends StatefulWidget {
         !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideSecuritySetting) != 'Y')
       SettingsTabKey.safety,
+    if (!isWeb && !bind.isDisableSettings()) SettingsTabKey.update,
     if (isWindows &&
         !bind.isDisableSettings() &&
         bind.mainGetBuildinOption(key: kOptionHideRemotePrinterSetting) != 'Y')
@@ -186,6 +188,10 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           settingTabs.add(_TabInfo(tab, 'Security',
               Icons.enhanced_encryption_outlined, Icons.enhanced_encryption));
           break;
+        case SettingsTabKey.update:
+          settingTabs.add(_TabInfo(tab, 'Aktualizacja',
+              Icons.system_update_alt_outlined, Icons.system_update_alt));
+          break;
         case SettingsTabKey.network:
           settingTabs
               .add(_TabInfo(tab, 'Network', Icons.link_outlined, Icons.link));
@@ -220,6 +226,9 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           break;
         case SettingsTabKey.safety:
           children.add(const _Safety());
+          break;
+        case SettingsTabKey.update:
+          children.add(const _UpdateSettings());
           break;
         case SettingsTabKey.network:
           children.add(const _Network());
@@ -1908,6 +1917,208 @@ class __PrinterState extends State<_Printer> {
         enabled: printerOptions.action != kValuePrinterIncomingJobDismiss,
       )
     ]);
+  }
+}
+
+class _UpdateSettings extends StatefulWidget {
+  const _UpdateSettings({Key? key}) : super(key: key);
+
+  @override
+  State<_UpdateSettings> createState() => _UpdateSettingsState();
+}
+
+class _UpdateSettingsState extends State<_UpdateSettings> {
+  final scrollController = ScrollController();
+  bool locked = bind.mainIsInstalled();
+  Timer? _pollTimer;
+  Map<String, dynamic> _status = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStatus();
+    _pollTimer = Timer.periodic(const Duration(milliseconds: 900), (_) {
+      _refreshStatus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshStatus() async {
+    try {
+      final raw = await bind.mainGetCommon(key: 'configdesk-update-status');
+      if (raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic> && mounted) {
+        setState(() {
+          _status = decoded;
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentVersion = (_status['current_version'] ?? '').toString();
+    final latestVersion = (_status['latest_version'] ?? '').toString();
+    final hasUpdate = _status['has_update'] == true;
+    final checking = _status['checking'] == true;
+    final updating = _status['updating'] == true;
+    final progressPct = (_status['progress_pct'] is num)
+        ? (_status['progress_pct'] as num).toInt()
+        : 0;
+    final statusMsg = (_status['status_message'] ?? '').toString();
+    final errorMsg = (_status['error'] ?? '').toString();
+    final releaseUrl = (_status['release_url'] ?? '').toString();
+
+    final availableLabel = checking && latestVersion.isEmpty
+        ? 'Sprawdzanie...'
+        : (latestVersion.isEmpty ? 'Nie sprawdzono jeszcze' : latestVersion);
+
+    return SingleChildScrollView(
+      controller: scrollController,
+      child: Column(
+        children: [
+          _Card(
+            title: 'Aktualizacja programu (GitHub Releases)',
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Obecna wersja: ${currentVersion.isEmpty ? '...' : currentVersion}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text('Dostępna na GitHub: $availableLabel'),
+                        if (hasUpdate) ...[
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: MyTheme.accent.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Text(
+                              'Nowa wersja!',
+                              style: TextStyle(
+                                color: MyTheme.accent,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (statusMsg.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        updating && progressPct > 0
+                            ? '$statusMsg ($progressPct%)'
+                            : statusMsg,
+                        style: TextStyle(
+                          color: hasUpdate ? MyTheme.accent : null,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                    if (updating) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: progressPct > 0 ? progressPct / 100.0 : null,
+                      ),
+                    ],
+                    if (errorMsg.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        errorMsg,
+                        style: const TextStyle(color: Colors.red, fontSize: 13),
+                      ),
+                    ],
+                  ],
+                ),
+              ).marginOnly(left: _kContentHMargin, bottom: 10),
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: checking || updating
+                        ? null
+                        : () async {
+                            await bind.mainSetCommon(
+                                key: 'configdesk-check-update', value: '');
+                            await _refreshStatus();
+                          },
+                    child: Text(checking ? 'Sprawdzanie...' : 'Sprawdź teraz'),
+                  ),
+                  if (hasUpdate) ...[
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: updating
+                          ? null
+                          : () async {
+                              await bind.mainSetCommon(
+                                  key: 'configdesk-apply-update', value: '');
+                              await _refreshStatus();
+                            },
+                      child: Text(
+                          updating ? 'Aktualizowanie...' : 'Aktualizuj teraz'),
+                    ),
+                  ],
+                  if (releaseUrl.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    TextButton(
+                      onPressed: () => launchUrlString(releaseUrl),
+                      child: const Text('GitHub Releases'),
+                    ),
+                  ],
+                ],
+              ).marginOnly(left: _kContentHMargin),
+            ],
+          ),
+          _lock(locked, 'Unlock Security Settings', () {
+            locked = false;
+            setState(() => {});
+          }),
+          preventMouseKeyBuilder(
+            block: locked,
+            child: _Card(
+              title: 'Tryb aktualizacji',
+              children: [
+                _OptionCheckBox(
+                  context,
+                  'Automatyczna aktualizacja w tle (serwery / terminale)',
+                  kOptionAllowAutoUpdate,
+                  enabled: !locked,
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '• Zaznaczone: usługa ConfigDesk sama pobiera i instaluje nową wersję w tle (po zakończeniu aktywnych sesji, bez klikania).\n'
+                    '• Odznaczone (domyślnie): program informuje o nowej wersji i pobiera oraz instaluje ją po kliknięciu „Aktualizuj”.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: disabledTextColor(context, !locked),
+                      height: 1.4,
+                    ),
+                  ),
+                ).marginOnly(left: _kContentHMargin, top: 6),
+              ],
+            ),
+          ),
+        ],
+      ).marginOnly(bottom: _kListViewBottomMargin),
+    );
   }
 }
 

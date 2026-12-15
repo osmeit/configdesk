@@ -1068,7 +1068,8 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
 
 #[allow(unreachable_code)]
 pub fn check_software_update() {
-    // ConfigDesk disables upstream rustdesk.com update checks and banner.
+    // ConfigDesk checks GitHub Releases (latest.json) instead of upstream rustdesk.com.
+    crate::configdesk_updater::spawn_check_now();
     return;
     if is_custom_client() {
         return;
