@@ -66,6 +66,25 @@ def get_version():
     return ''
 
 
+def get_configdesk_version():
+    env_ver = os.environ.get("CONFIGDESK_VERSION", "").strip()
+    if env_ver:
+        return env_ver
+    if os.path.isfile("VERSION"):
+        with open("VERSION", encoding="utf-8") as fh:
+            ver = fh.read().strip()
+            if ver:
+                return ver
+    return get_version()
+
+
+def split_flutter_build_version(cd_ver):
+    parts = [p for p in cd_ver.strip().split(".") if p]
+    base = ".".join(parts[:3]) if len(parts) >= 3 else cd_ver.strip()
+    build_num = parts[3] if len(parts) >= 4 else "1"
+    return base, build_num
+
+
 def parse_rc_features(feature):
     available_features = {}
     apply_features = {}
@@ -697,15 +716,16 @@ def build_flutter_deb(version, features):
         assert_staged_binary_is_drm()
         stage_libdrmtap_into_deb(build_libdrmtap_so())
 
+    cd_ver = get_configdesk_version()
     system2('mkdir -p tmpdeb/DEBIAN')
-    generate_control_file(version)
+    generate_control_file(cd_ver)
     system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')
     md5_file_folder("tmpdeb/")
     system2('dpkg-deb -b tmpdeb configdesk.deb;')
 
     system2('/bin/rm -rf tmpdeb/')
     system2('/bin/rm -rf ../res/DEBIAN/control')
-    os.rename('configdesk.deb', '../configdesk-%s.deb' % version)
+    os.rename('configdesk.deb', '../configdesk-%s.deb' % cd_ver)
     os.chdir("..")
 
 
@@ -816,15 +836,16 @@ def build_deb_from_folder(version, binary_folder):
             # EGL backend itself). The library is independent of the staged binary.
             stage_libdrmtap_into_deb(build_libdrmtap_so())
 
+    cd_ver = get_configdesk_version()
     system2('mkdir -p tmpdeb/DEBIAN')
-    generate_control_file(version)
+    generate_control_file(cd_ver)
     system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')
     md5_file_folder("tmpdeb/")
     system2('dpkg-deb -b tmpdeb configdesk.deb;')
 
     system2('/bin/rm -rf tmpdeb/')
     system2('/bin/rm -rf ../res/DEBIAN/control')
-    os.rename('configdesk.deb', '../configdesk-%s.deb' % version)
+    os.rename('configdesk.deb', '../configdesk-%s.deb' % cd_ver)
     os.chdir("..")
 
 
@@ -872,8 +893,10 @@ def build_flutter_windows(version, features, skip_portable_pack):
         if not os.path.exists("target/release/librustdesk.dll"):
             print("cargo build failed, please check rust source code.")
             exit(-1)
+    cd_ver = get_configdesk_version()
+    build_name, build_number = split_flutter_build_version(cd_ver)
     os.chdir('flutter')
-    system2('flutter build windows --release')
+    system2(f'flutter build windows --release --build-name={build_name} --build-number={build_number}')
     os.chdir('..')
     shutil.copy2('target/release/deps/dylib_virtual_display.dll',
                  flutter_build_dir_2)

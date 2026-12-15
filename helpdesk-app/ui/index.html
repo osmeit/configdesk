@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConfigDesk Helpdesk</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="logo.png" alt="ConfigDesk" class="login-logo" />
+        <h1>ConfigDesk Helpdesk</h1>
+        <p class="subtitle">Panel technika — połączenia i książka adresowa</p>
+      </div>
+      <form id="login-form" class="login-form">
+        <label class="field">
+          <span>Serwer API</span>
+          <input id="login-server" type="text" value="https://desk.itcr.pl" required />
+        </label>
+        <label class="field">
+          <span>Użytkownik</span>
+          <input id="login-username" type="text" placeholder="admin" autocomplete="username" required />
+        </label>
+        <label class="field">
+          <span>Hasło</span>
+          <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        </label>
+        <div id="login-error" class="error-box hidden"></div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-full">
+          Zaloguj się
+        </button>
+      </form>
+      <div class="login-footer">
+        <span id="login-version">v1.5.5.2</span>
+        <span>•</span>
+        <span>IT Config Cezary Rzymski</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="logo.png" alt="ConfigDesk" class="topbar-logo" />
+        <div>
+          <div class="topbar-title-row">
+            <span class="topbar-title">ConfigDesk Helpdesk</span>
+            <span id="app-version-pill" class="version-pill">v1.5.5.2</span>
+          </div>
+        </div>
+      </div>
+
+      <form id="quick-connect-form" class="quick-connect">
+        <input
+          id="quick-id-input"
+          type="text"
+          placeholder="Wpisz zdalne ID i naciśnij Enter..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary">Połącz</button>
+        <button id="quick-files-btn" type="button" class="btn btn-secondary" title="Transfer plików">
+          Pliki
+        </button>
+      </form>
+
+      <div class="topbar-actions">
+        <span id="user-badge" class="user-badge"></span>
+        <button id="refresh-btn" type="button" class="btn btn-ghost">Odśwież</button>
+        <button id="logout-btn" type="button" class="btn btn-ghost">Wyloguj</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <nav class="nav-list">
+          <button id="nav-peers" type="button" class="nav-item active" data-tab="peers">
+            <span>Aktywne na serwerze</span>
+            <span id="badge-peers" class="nav-badge">0 / 0</span>
+          </button>
+          <button id="nav-ab" type="button" class="nav-item" data-tab="ab">
+            <span>Książka adresowa</span>
+            <span id="badge-ab" class="nav-badge">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+
+        <button id="open-admin-btn" type="button" class="nav-item nav-external">
+          <span>Panel WWW (_admin)</span>
+          <span class="external-arrow">↗</span>
+        </button>
+
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-note">
+          Po kliknięciu <strong>Połącz</strong> uruchamia się lokalny klient <code>ConfigDesk.exe</code>.
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="toolbar">
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Szukaj po ID, aliasie, nazwie komputera, użytkowniku, IP..."
+          />
+          <label class="toggle-check">
+            <input id="only-online-cb" type="checkbox" />
+            <span>Tylko online</span>
+          </label>
+          <label class="toggle-check">
+            <input id="auto-refresh-cb" type="checkbox" checked />
+            <span>Auto-odświeżanie (15s)</span>
+          </label>
+          <button id="add-ab-btn" type="button" class="btn btn-primary hidden">
+            + Dodaj wpis
+          </button>
+        </div>
+
+        <div id="tag-filter-bar" class="tag-filter-bar hidden"></div>
+        <div id="dashboard-error" class="error-box hidden"></div>
+
+        <div class="table-wrap">
+          <table class="peer-table">
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+          <div id="empty-state" class="empty-state hidden">
+            Brak pasujących urządzeń.
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <div class="statusbar-left">
+        <span id="client-dot" class="status-dot"></span>
+        <span id="client-path-label">Sprawdzanie ConfigDesk.exe...</span>
+      </div>
+      <div class="statusbar-right">
+        <span id="last-sync-label"></span>
+        <button id="pick-client-btn" type="button" class="btn btn-small btn-secondary">
+          Wskaż ConfigDesk.exe
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ADDRESS BOOK MODAL -->
+  <div id="ab-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="ab-modal-title">Dodaj do książki adresowej</h2>
+        <button id="ab-modal-close" type="button" class="btn-icon" aria-label="Zamknij">✕</button>
+      </div>
+      <form id="ab-form" class="modal-form">
+        <input id="ab-row-id" type="hidden" />
+        <label class="field">
+          <span>ID urządzenia *</span>
+          <input id="ab-id" type="text" required />
+        </label>
+        <label class="field">
+          <span>Alias (czytelna nazwa klienta)</span>
+          <input id="ab-alias" type="text" placeholder="np. Recepcja / Serwer ABC" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Nazwa komputera</span>
+            <input id="ab-hostname" type="text" />
+          </label>
+          <label class="field">
+            <span>Użytkownik</span>
+            <input id="ab-username" type="text" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Platforma</span>
+            <select id="ab-platform">
+              <option value="Windows">Windows</option>
+              <option value="Linux">Linux</option>
+              <option value="macOS">macOS</option>
+              <option value="Android">Android</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tagi (po przecinku)</span>
+            <input id="ab-tags" type="text" placeholder="serwer, firma-x" />
+          </label>
+        </div>
+        <div id="ab-modal-error" class="error-box hidden"></div>
+        <div class="modal-actions">
+          <button id="ab-cancel-btn" type="button" class="btn btn-ghost">Anuluj</button>
+          <button id="ab-save-btn" type="submit" class="btn btn-primary">Zapisz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PEER ALIAS MODAL -->
+  <div id="alias-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2>Zmień alias urządzenia</h2>
+        <button id="alias-modal-close" type="button" class="btn-icon" aria-label="Zamknij">✕</button>
+      </div>
+      <form id="alias-form" class="modal-form">
+        <div id="alias-peer-summary" class="modal-summary"></div>
+        <label class="field">
+          <span>Alias</span>
+          <input id="alias-input" type="text" placeholder="np. Księgowość - Jan" />
+        </label>
+        <div class="modal-actions">
+          <button id="alias-cancel-btn" type="button" class="btn btn-ghost">Anuluj</button>
+          <button type="submit" class="btn btn-primary">Zapisz alias</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

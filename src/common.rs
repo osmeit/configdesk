@@ -2521,6 +2521,13 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+pub fn get_configdesk_version() -> &'static str {
+    option_env!("CONFIGDESK_VERSION")
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(include_str!("../VERSION").trim())
+}
+
 fn apply_configdesk_builtin_settings() {
     const DEFAULT_RENDEZVOUS_SERVER: &str = "desk.itcr.pl";
     const DEFAULT_RELAY_SERVER: &str = "desk.itcr.pl";
@@ -3764,5 +3771,7 @@ mod tests {
             LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE),
             "N"
         );
+        assert_eq!(get_configdesk_version(), include_str!("../VERSION").trim());
+        assert_eq!(get_configdesk_version(), "1.5.5.2");
     }
 }

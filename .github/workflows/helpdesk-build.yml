@@ -1,0 +1,84 @@
+name: ConfigDesk Helpdesk Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag (e.g. v1.5.5.2 or latest)"
+        required: true
+        type: string
+        default: "latest"
+      publish_release:
+        description: "Publish artifact to GitHub Releases"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-helpdesk-windows:
+    name: Build ConfigDesk Helpdesk Windows x64
+    runs-on: windows-2022
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Read ConfigDesk version
+        id: ver
+        shell: bash
+        run: |
+          CD_VERSION=$(tr -d '[:space:]' < VERSION)
+          echo "CONFIGDESK_VERSION=${CD_VERSION}" >> "$GITHUB_ENV"
+          echo "version=${CD_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          workspaces: "helpdesk-app/src-tauri -> target"
+          prefix-key: configdesk-helpdesk-win
+
+      - name: Run Helpdesk Rust unit tests
+        run: cargo test --manifest-path helpdesk-app/src-tauri/Cargo.toml
+
+      - name: Install Tauri CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
+
+      - name: Build Tauri Helpdesk (NSIS + Portable)
+        working-directory: helpdesk-app/src-tauri
+        run: cargo tauri build --bundles nsis
+
+      - name: Stage artifacts
+        shell: bash
+        run: |
+          mkdir -p ./dist
+          cp helpdesk-app/src-tauri/target/release/configdesk-helpdesk.exe "./dist/configdesk-helpdesk-${CONFIGDESK_VERSION}-portable.exe"
+          nsis_exe=$(find helpdesk-app/src-tauri/target/release/bundle/nsis -maxdepth 1 -name "*.exe" | head -n 1)
+          if [ -z "$nsis_exe" ]; then
+            echo "::error::NSIS installer not found"
+            exit 1
+          fi
+          cp "$nsis_exe" "./dist/configdesk-helpdesk-${CONFIGDESK_VERSION}-setup.exe"
+          ls -lh ./dist/
+
+      - name: Upload Helpdesk Windows artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: configdesk-helpdesk-windows-x64
+          path: ./dist/configdesk-helpdesk-*.exe
+          if-no-files-found: error
+
+      - name: Publish Release
+        if: ${{ inputs.publish_release == true }}
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          prerelease: false
+          tag_name: ${{ inputs.release_tag }}
+          files: ./dist/configdesk-helpdesk-*.exe

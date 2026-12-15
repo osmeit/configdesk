@@ -1,0 +1,25 @@
+[workspace]
+
+[package]
+name = "configdesk-helpdesk"
+version = "1.5.5"
+description = "ConfigDesk Helpdesk - panel technika do polaczen i zarzadzania urzadzeniami"
+authors = ["IT Config Cezary Rzymski"]
+edition = "2021"
+
+[lib]
+name = "configdesk_helpdesk_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-shell = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+dirs = "5"
