@@ -6,7 +6,17 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const ONLINE_THRESHOLD_SECS: i64 = 90;
 const PAGE_SIZE: usize = 200;
 
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    let opt = Option::deserialize(deserializer)?;
+    Ok(opt.unwrap_or_default())
+}
+
 #[derive(Debug, Deserialize)]
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
 struct ApiEnvelope<T> {
     #[serde(default)]
     code: i64,
@@ -19,8 +29,9 @@ struct ApiEnvelope<T> {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
 struct PagedList<T> {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     list: Vec<T>,
     #[serde(default)]
     total: usize,
@@ -78,7 +89,8 @@ pub struct RawPeer {
     pub alias: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PeerItem {
     pub row_id: i64,
     pub id: String,
@@ -615,5 +627,21 @@ mod tests {
         assert_eq!(peer.id, "1556572649");
         assert_eq!(peer.hostname, "pc-1");
         assert_eq!(peer.last_online_time, None);
+    }
+
+    #[test]
+    fn test_deserialize_envelopes() {
+        let login_json = r#"{"code":0,"data":{"token":"abc123"}}"#;
+        let env: ApiEnvelope<LoginData> = serde_json::from_str(login_json).unwrap();
+        assert_eq!(env.code, 0);
+        assert_eq!(env.data.unwrap().token, "abc123");
+
+        let null_list_json = r#"{"code":0,"data":{"list":null,"total":0}}"#;
+        let paged_env: ApiEnvelope<PagedList<RawPeer>> =
+            serde_json::from_str(null_list_json).unwrap();
+        assert_eq!(paged_env.code, 0);
+        let paged = paged_env.data.unwrap();
+        assert!(paged.list.is_empty());
+        assert_eq!(paged.total, 0);
     }
 }
